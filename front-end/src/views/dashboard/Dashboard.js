@@ -5,10 +5,9 @@ import PageContainer from 'src/components/container/PageContainer';
 // components
 
 
-import RecentTransactions from './components/RecentTransactions';
-import ProductPerformance from './components/ProductPerformance';
 import Blog from './components/Blog';
 import MonthlyEarnings from './components/MonthlyEarnings';
+import ProductDetailsDialog from './components/ProductDetails';
 
 
 const Dashboard = () => {
@@ -17,18 +16,15 @@ const Dashboard = () => {
       <Box>
         <Grid container spacing={3}>
           <Grid item xs={12} lg={4}>
-            <Grid container spacing={3}>
-              <Grid item xs={12}>
-
-              </Grid>
-            </Grid>
-          </Grid>
-          <Grid item xs={12} lg={4}>
+          <ProductDetailsDialog></ProductDetailsDialog>
           </Grid>
           <Grid item xs={12} lg={8}>
           </Grid>
           <Grid item xs={12}>
             <Blog />
+          </Grid>
+          <Grid item xs={12}>
+            <MonthlyEarnings></MonthlyEarnings>
           </Grid>
         </Grid>
       </Box>

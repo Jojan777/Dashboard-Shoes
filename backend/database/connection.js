@@ -2,8 +2,8 @@ const mysql = require('mysql');
 // Configuración de la conexión a la base de datos MySQL
 const connection = mysql.createConnection({
   host: 'localhost',
-  user: 'campus',
-  password: 'campus2023',
+  user: 'root',
+  password: '',
   database: 'rebook'
 });
 

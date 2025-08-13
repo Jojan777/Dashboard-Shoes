@@ -1,29 +1,77 @@
 import React, { useState, useEffect } from 'react';
-import { CardContent, Typography, Grid, Rating, Tooltip, Fab, Button } from '@mui/material';
+import { CardContent, Typography, Grid, Rating, Tooltip, Fab, Button, Snackbar, Alert } from '@mui/material';
 import { Stack } from '@mui/system';
 import { IconBasket } from '@tabler/icons';
 import ProductDetailsDialog from './ProductDetails';
+import ShoppingCart from './ShoppingCart';
 import BlankCard from '../../../components/shared/BlankCard';
-import zapato from '../../../assets/images/products/zapatoclasico.jpg'
+
 
 function Productos() {
     const [items, setItems] = useState([]);
     const [cartItems, setCartItems] = useState([]);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
+    const [openCart, setOpenCart] = useState(false);
+    const [images, setImages] = useState([]);
+    const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
     const handleAddToCart = (product) => {
-        setCartItems(prevItems => [...prevItems, product]);
-        setSelectedProduct(product);
-        setOpenDetailsDialog(true);
+        const existingItem = cartItems.find(item => item.id === product.id);
+        
+        if (existingItem) {
+            setCartItems(prevItems => 
+                prevItems.map(item => 
+                    item.id === product.id 
+                        ? { ...item, quantity: (item.quantity || 1) + 1 }
+                        : item
+                )
+            );
+        } else {
+            setCartItems(prevItems => [...prevItems, { ...product, quantity: 1 }]);
+        }
+        
+        setSnackbar({
+            open: true,
+            message: `${product.nombre} agregado al carrito`,
+            severity: 'success'
+        });
     };
 
     const handleRemoveFromCart = (product) => {
-        setCartItems(prevItems => prevItems.filter(item => item.id !== product.id)); // Elimina el producto del carrito
+        setCartItems(prevItems => prevItems.filter(item => item.id !== product.id));
+        setSnackbar({
+            open: true,
+            message: `${product.nombre} eliminado del carrito`,
+            severity: 'info'
+        });
+    };
+
+    const handleUpdateQuantity = (product, newQuantity) => {
+        setCartItems(prevItems => 
+            prevItems.map(item => 
+                item.id === product.id 
+                    ? { ...item, quantity: newQuantity }
+                    : item
+            )
+        );
+    };
+
+    const handleClearCart = () => {
+        setCartItems([]);
+        setSnackbar({
+            open: true,
+            message: 'Carrito vaciado',
+            severity: 'info'
+        });
     };
 
     const handleCloseDetailsDialog = () => {
         setOpenDetailsDialog(false);
+    };
+
+    const handleCloseSnackbar = () => {
+        setSnackbar({ ...snackbar, open: false });
     };
     useEffect(() => {
         const obtenerProductos = async () => {
@@ -32,21 +80,21 @@ function Productos() {
                 const data = await response.json();
                 setItems(data);
 
-                /*        const imagePromises = data.map(async products => {
-                           try {
-                               const img = products.imagen;
-                               const response = await import(`../../../assets/images/products/${img}`);
-                               return { [products.imagen]: response.default };
-                           } catch (error) {
-                               console.error('Error al cargar la imagen:', error);
-                               return null;
-                           }
-                       });
-                       
-       
-                       const loadedImages = await Promise.all(imagePromises);
-                       const filteredImages = loadedImages.filter(imagen => imagen !== null);
-                       setImages(Object.assign({}, ...filteredImages)); */
+                // Cargar imágenes dinámicamente
+                const imagePromises = data.map(async (product) => {
+                    try {
+                        const img = product.imagen;
+                        const imageModule = await import(`../../../assets/images/products/${img}`);
+                        return { [product.imagen]: imageModule.default };
+                    } catch (error) {
+                        console.error('Error al cargar la imagen:', error);
+                        return null;
+                    }
+                });
+                
+                const loadedImages = await Promise.all(imagePromises);
+                const filteredImages = loadedImages.filter(imagen => imagen !== null);
+                setImages(Object.assign({}, ...filteredImages));
             } catch (error) {
                 console.error('Error al obtener los productos:', error);
             }
@@ -57,61 +105,71 @@ function Productos() {
 
 
     return (
-        <Grid container spacing={4}>
-            <Grid item sm={14} md={6} lg={10}>
-                <div>Items en el carrito: {cartItems.length}</div>
-                <Button variant="contained" onClick={() => setOpenDetailsDialog(true)}>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-shopping-cart-dollar" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                        <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                        <path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"></path>
-                        <path d="M13 17h-7v-14h-2"></path>
-                        <path d="M6 5l14 1l-.575 4.022m-4.925 2.978h-8.5"></path>
-                        <path d="M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5"></path>
-                        <path d="M19 21v1m0 -8v1"></path>
-                    </svg>
-                </Button>
-                {cartItems.map(product => (
-                <div key={product.id}>
-                    <span>{product.nombre}</span>
-                    <Button variant="contained" onClick={() => handleRemoveFromCart(product)}>
-                        Eliminar
-                    </Button>
-                </div>
-            ))}
-                <ProductDetailsDialog
-                    open={openDetailsDialog}
-                    handleClose={handleCloseDetailsDialog}
-                    product={selectedProduct}
-                />
-            </Grid>
-            {items.map(product => (
-                <Grid item sm={12} md={4} lg={3} key={product.id}>
-                    <BlankCard>
-                        <Tooltip title="Add To Cart">
-                            <Fab
-                                size="small"
-                                color="primary"
-                                sx={{ bottom: '75px', right: '15px', position: 'absolute' }}
-                                onClick={() => handleAddToCart(product)}
-                            >
-                                <IconBasket size="16" />
-                            </Fab>
-                        </Tooltip>
-                        <CardContent sx={{ p: 3, pt: 2 }}>
-                            <img src={zapato} alt="img" width="100%" />
-                            <Typography variant="h6">{product.nombre}</Typography>
-                            <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
-                                <Stack direction="row" alignItems="center">
-                                    <Typography variant="h6">${product.precio}</Typography>
+        <>
+            <Grid container spacing={4}>
+                {items.map(product => (
+                    <Grid item sm={12} md={4} lg={3} key={product.id}>
+                        <BlankCard>
+                            <Tooltip title="Agregar al carrito">
+                                <Fab
+                                    size="small"
+                                    color="primary"
+                                    sx={{ bottom: '75px', right: '15px', position: 'absolute' }}
+                                    onClick={() => handleAddToCart(product)}
+                                >
+                                    <IconBasket size="16" />
+                                </Fab>
+                            </Tooltip>
+                            <CardContent sx={{ p: 3, pt: 2 }}>
+                                {images[product.imagen] && (
+                                    <img 
+                                        src={images[product.imagen]} 
+                                        alt={product.nombre}
+                                        style={{ 
+                                            width: '100%', 
+                                            height: '200px', 
+                                            objectFit: 'cover',
+                                            borderRadius: '8px',
+                                            marginBottom: '10px'
+                                        }}
+                                    />
+                                )}
+                                <Typography variant="h6">{product.nombre}</Typography>
+                                <Stack direction="row" alignItems="center" justifyContent="space-between" mt={1}>
+                                    <Stack direction="row" alignItems="center">
+                                        <Typography variant="h6">${product.precio}</Typography>
+                                    </Stack>
+                                    <Rating name="read-only" size="small" value={parseFloat(product.tamaño)} readOnly />                               
                                 </Stack>
-                                <Rating name="read-only" size="small" value={parseFloat(product.tamaño)} readOnly />
-                            </Stack>
-                        </CardContent>
-                    </BlankCard>
-                </Grid>
-            ))}
-        </Grid>
+                            </CardContent>
+                        </BlankCard>
+                    </Grid>
+                ))}
+            </Grid>
 
+            {/* Carrito de compras */}
+            <ShoppingCart
+                open={openCart}
+                onClose={() => setOpenCart(!openCart)}
+                cartItems={cartItems}
+                onUpdateQuantity={handleUpdateQuantity}
+                onRemoveItem={handleRemoveFromCart}
+                onClearCart={handleClearCart}
+                images={images}
+            />
+
+            {/* Notificaciones */}
+            <Snackbar
+                open={snackbar.open}
+                autoHideDuration={3000}
+                onClose={handleCloseSnackbar}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
+                    {snackbar.message}
+                </Alert>
+            </Snackbar>
+        </>
     );
 }
 
